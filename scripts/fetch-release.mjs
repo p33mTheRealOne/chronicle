@@ -2,7 +2,7 @@
 // Get a VERIFIED copy of the official Chronicle web app, ready to upload to any static host. Needs only Node 18+.
 // You never edit code: files are accepted only if they match a release.json signed by a trusted maintainer key.
 //
-//   node scripts/fetch-release.mjs --github OWNER/REPO@TAG --out site     (from a GitHub release)
+//   node scripts/fetch-release.mjs --github p33mTheRealOne/chronicle@TAG --out site     (from a GitHub release)
 //   node scripts/fetch-release.mjs --from https://some-mirror.example/ --out site   (from ANY mirror, even an untrusted one)
 //   node scripts/fetch-release.mjs --from-dir ./downloaded-assets --out site
 //
@@ -76,11 +76,11 @@ try {
     let dir = arg('from-dir'), tarFile;
     const gh = arg('github');
     if (gh) {
-      const [repo, tag] = gh.split('@'); if (!/^[\w.-]+\/[\w.-]+$/.test(repo || '') || !tag) die('use --github OWNER/REPO@TAG');
+      const [repo, tag] = gh.split('@'); if (!/^[\w.-]+\/[\w.-]+$/.test(repo || '') || !tag) die('use --github p33mTheRealOne/chronicle@TAG');
       dir = join(work, 'dl'); await mkdir(dir);
       for (const [n, max] of [['release.json', 1048576], ['release.sig', 4096], ['chronicle-web.tar.gz', 64 * 1048576]]) await writeFile(join(dir, n), await get(`https://github.com/${repo}/releases/download/${tag}/${n}`, max));
     }
-    if (!dir) die('give --from URL, --github OWNER/REPO@TAG or --from-dir DIR');
+    if (!dir) die('give --from URL, --github p33mTheRealOne/chronicle@TAG or --from-dir DIR');
     manifestBytes = await readFile(join(dir, 'release.json')); sigBytes = await readFile(join(dir, 'release.sig'));
     ({ m, signer } = checkManifest(manifestBytes, sigBytes, keys));
     tarFile = join(dir, 'chronicle-web.tar.gz');
