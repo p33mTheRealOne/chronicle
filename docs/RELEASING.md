@@ -9,7 +9,7 @@ node scripts/sign-release.mjs --gen-key > release.key.json      # on an offline 
 Put the public key (`ed25519:...`) in **both** `packages/core/src/trust.js` and `trust/release-keys.json` (a test checks they match), through a reviewed pull request. Publish it in the README, on the project's social accounts, and anywhere else that is hard to alter all at once. Plan a second key for rotation: the lists accept several keys.
 
 Repository settings (GitHub cannot be configured from code, so do these by hand):
-- Branch protection on `main`: require pull request + 1 approval from Code Owners, require signed commits, require the `ci` check, no force pushes, no bypass for admins.
+- Branch protection on `main`: require pull request + 1 approval from Code Owners, require signed commits, require the `test` check, no force pushes, no bypass for admins.
 - Enable 2FA (hardware keys) for every maintainer; keep the maintainer list small.
 - Protect tags `v*`; only maintainers can create releases.
 - Edit `.github/CODEOWNERS` and replace `@OWNER`.
