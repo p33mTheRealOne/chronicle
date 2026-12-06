@@ -1,5 +1,5 @@
 # docker build -f deploy/Dockerfile.web \
-#   --build-arg REPO=OWNER/REPO --build-arg TAG=v1.0.0 --build-arg RELEASE_KEY=ed25519:<maintainer public key> -t chronicle-web .
+#   --build-arg REPO=p33mTheRealOne/chronicle --build-arg TAG=v1.0.0 --build-arg RELEASE_KEY=ed25519:<maintainer public key> -t chronicle-web .
 # The build fails unless every file matches a release signed by that key.
 FROM node:22-alpine AS fetch
 ARG REPO
