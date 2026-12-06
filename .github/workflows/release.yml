@@ -1,0 +1,22 @@
+# Builds the web app from a tag and attaches UNSIGNED release files. The signing key is NEVER given to CI:
+# a maintainer downloads release.json, checks it, signs it offline (scripts/sign-release.mjs), uploads release.sig.
+name: release
+on:
+  push:
+    tags: ['v*']
+permissions:
+  contents: write
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - run: npm ci --ignore-scripts
+      - run: npm test
+      - run: npm run web:build
+      - run: node scripts/make-release.mjs --version "${GITHUB_REF_NAME#v}"
+      - name: Publish unsigned assets
+        env: { GH_TOKEN: '${{ github.token }}' }
+        run: gh release create "$GITHUB_REF_NAME" release-out/chronicle-web.tar.gz release-out/release.json --title "$GITHUB_REF_NAME" --notes "Unsigned build. Official only once release.sig is attached by a maintainer."
