@@ -1,0 +1,12 @@
+# Every change to these paths needs a review from a maintainer (enable "Require review from Code Owners"
+# and "Require signed commits" in branch protection for main; see docs/RELEASING.md).
+*                                   @p33mTheRealOne
+/packages/core/src/trust.js         @p33mTheRealOne
+/trust/                             @p33mTheRealOne
+/scripts/                           @p33mTheRealOne
+/.github/                           @p33mTheRealOne
+/deploy/                            @p33mTheRealOne
+/packages/web/index.html            @p33mTheRealOne
+/packages/web/vite.config.js        @p33mTheRealOne
+/package.json                       @p33mTheRealOne
+/package-lock.json                  @p33mTheRealOne
