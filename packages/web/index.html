@@ -1,0 +1,34 @@
+<!doctype html>
+<html lang="th">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="color-scheme" content="dark">
+  <meta name="theme-color" content="#0a0c10">
+  <title>Chronicle · บันทึกที่แก้ย้อนหลังไม่ได้</title>
+  <meta name="description" content="คลังบันทึกเหตุการณ์ที่ลงนามแล้วและตรวจสอบได้ ใครก็อ่าน ส่ง และตรวจสอบได้ฟรี">
+  <meta property="og:title" content="Chronicle">
+  <meta property="og:description" content="คลังบันทึกเหตุการณ์ที่ลงนามแล้วและตรวจสอบได้">
+  <link rel="icon" type="image/svg+xml" href="./logo.svg">
+  <link rel="apple-touch-icon" href="./apple-touch-icon.png">
+  <script type="module" src="./src/main.js"></script>
+</head>
+<body>
+  <a class="skip" href="#main">ข้ามไปเนื้อหา</a>
+  <header class="top" id="top">
+    <div class="topin">
+      <a class="brand" href="#/" aria-label="Chronicle หน้าแรก"><img src="./logo.svg" alt="" width="30" height="30"><span>Chronicle</span></a>
+      <form class="hsearch" id="hsearch" role="search"></form>
+      <button type="button" class="isearch ghost" id="isearch" aria-label="ค้นหา"></button>
+      <a class="btn light write" href="#/new" id="write"></a>
+    </div>
+  </header>
+  <div class="shell">
+    <aside class="left" aria-label="เมนู"><nav id="nav" aria-label="เมนูหลัก"></nav><div id="leftx"></div></aside>
+    <main id="main" tabindex="-1"></main>
+    <aside class="right" id="right" aria-label="ข้อมูลเพิ่มเติม"></aside>
+  </div>
+  <nav class="tabbar" id="tabbar" aria-label="เมนูหลัก (มือถือ)"></nav>
+  <footer><div class="foot">ทุกบันทึกถูกตรวจสอบในเบราว์เซอร์ของคุณเอง ไม่ได้เชื่อถือเพียงเพราะเว็บนี้แสดงให้ดู · อ่านจาก terminal ได้: <code>hist feed</code></div></footer>
+</body>
+</html>

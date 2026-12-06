@@ -1,0 +1,16 @@
+{
+  "name": "chronicle",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "license": "AGPL-3.0-or-later",
+  "workspaces": ["packages/*"],
+  "engines": { "node": ">=20" },
+  "scripts": {
+    "test": "node --test \"packages/*/test/*.test.js\" \"scripts/test/*.test.js\"",
+    "relay": "node packages/relay/src/index.js",
+    "hist": "node packages/cli/src/index.js",
+    "web:dev": "npm -w @chronicle/web run dev",
+    "web:build": "npm -w @chronicle/web run build"
+  }
+}

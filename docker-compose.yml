@@ -1,0 +1,20 @@
+# docker compose up -d   -> relay on :8787, static web on :8080
+# Edit packages/web/public/config.json (relays list) BEFORE `npm run web:build` for your own domain.
+services:
+  relay:
+    build: .
+    restart: unless-stopped
+    ports: ["8787:8787"]
+    volumes: ["relay-data:/data"]
+    environment:
+      RELAY_NAME: my-chronicle-relay
+      MIN_BITS: "16"
+      PEERS: ""              # comma-separated URLs of other relays to sync from
+      # KUBO_API: http://ipfs:5001   # optional: also publish blocks to an IPFS node
+  web:
+    image: nginx:alpine
+    restart: unless-stopped
+    ports: ["8080:80"]
+    volumes: ["./packages/web/dist:/usr/share/nginx/html:ro"]
+volumes:
+  relay-data:

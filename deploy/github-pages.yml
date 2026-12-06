@@ -1,0 +1,28 @@
+# For developers who want to run a backup copy on GitHub Pages WITHOUT changing any application code.
+# 1) Create an empty repository, 2) save this file as .github/workflows/pages.yml, 3) fill the 4 values below
+#    (they are published in the release notes of each official release), 4) Settings > Pages > Source: GitHub Actions,
+# 5) run the workflow. It refuses to publish anything that is not signed by the maintainers.
+name: chronicle-mirror
+on: workflow_dispatch
+permissions: { contents: read, pages: write, id-token: write }
+env:
+  REPO: OWNER/REPO                 # official repository
+  TAG: v1.0.0                      # release to deploy
+  SCRIPT_SHA256: REPLACE_ME        # sha256 of scripts/fetch-release.mjs at that tag (from the release notes)
+  RELEASE_KEY: ed25519:REPLACE_ME  # maintainers' public signing key (from the README)
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    environment: { name: github-pages, url: '${{ steps.d.outputs.page_url }}' }
+    steps:
+      - name: Fetch the verifier and check it is the audited one
+        run: |
+          curl -fsSL "https://raw.githubusercontent.com/$REPO/$TAG/scripts/fetch-release.mjs" -o fetch-release.mjs
+          echo "$SCRIPT_SHA256  fetch-release.mjs" | sha256sum -c -
+      - name: Download and verify the signed release (fails on any mismatch)
+        run: node fetch-release.mjs --github "$REPO@$TAG" --key "$RELEASE_KEY" --out site
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v3
+        with: { path: site }
+      - id: d
+        uses: actions/deploy-pages@v4

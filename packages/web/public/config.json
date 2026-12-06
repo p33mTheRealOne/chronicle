@@ -1,0 +1,4 @@
+{
+  "relays": ["http://localhost:8787"],
+  "gateways": ["https://ipfs.io", "https://dweb.link"]
+}
