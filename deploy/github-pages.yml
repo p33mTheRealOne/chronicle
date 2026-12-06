@@ -6,7 +6,7 @@ name: chronicle-mirror
 on: workflow_dispatch
 permissions: { contents: read, pages: write, id-token: write }
 env:
-  REPO: OWNER/REPO                 # official repository
+  REPO: p33mTheRealOne/chronicle   # official repository
   TAG: v1.0.0                      # release to deploy
   SCRIPT_SHA256: REPLACE_ME        # sha256 of scripts/fetch-release.mjs at that tag (from the release notes)
   RELEASE_KEY: ed25519:REPLACE_ME  # maintainers' public signing key (from the README)
