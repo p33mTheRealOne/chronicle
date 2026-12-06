@@ -44,7 +44,7 @@ npm run web:dev                            # or: npm run web:build  -> packages/
 |---|---|
 | Reader | `hist feed` / `hist show <cid>` work with no website. Add any relay with `hist relay add URL`. Public IPFS gateways are used as a fallback for blocks. |
 | Writer | `hist post --out record.json` makes a signed file you can deliver by any route (another relay, email, USB). `hist submit record.json` sends it later. |
-| Developer | Do **not** build or edit anything. Run `node scripts/fetch-release.mjs --github OWNER/REPO@TAG --key <maintainer key> --out site` (or `--from <any working mirror>`), upload `site/` unchanged, then `hist sites add https://your-domain/`. Every byte is checked against the maintainers' signature, the relay list is part of the signed release (same data, same relays), and relays publicly check your site. See [docs/DEPLOY-WEB.md](docs/DEPLOY-WEB.md). |
+| Developer | Do **not** build or edit anything. Run `node scripts/fetch-release.mjs --github p33mTheRealOne/chronicle@TAG --key <maintainer key> --out site` (or `--from <any working mirror>`), upload `site/` unchanged, then `hist sites add https://your-domain/`. Every byte is checked against the maintainers' signature, the relay list is part of the signed release (same data, same relays), and relays publicly check your site. See [docs/DEPLOY-WEB.md](docs/DEPLOY-WEB.md). |
 | Finding a working copy | `hist sites` (terminal), the "เว็บสำรอง" page, or just open any relay's address: its home page lists verified mirrors. |
 | Anyone | `hist mirror` copies every record to `~/.hist/store`. Run a relay on that folder (`DATA_DIR=~/.hist ...`) or `ipfs add -r --cid-version 1 --raw-leaves` it to keep the archive alive. |
 
