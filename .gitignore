@@ -1,0 +1,9 @@
+node_modules
+dist
+data
+anchors
+release-out
+release.key.json
+*.key.json
+.DS_Store
+.playwright-cli
