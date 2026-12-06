@@ -8,7 +8,7 @@ Needs only Node 18+ and `tar`. Every command stops with `REFUSING:` and writes n
 
 ```bash
 # from a GitHub release (needs the maintainers' public key, printed in the README and in each release's notes)
-node fetch-release.mjs --github OWNER/REPO@v1.0.0 --key ed25519:<maintainer-public-key> --out site
+node fetch-release.mjs --github p33mTheRealOne/chronicle@v1.0.0 --key ed25519:<maintainer-public-key> --out site
 
 # from ANY working mirror, even one you do not trust (every file is checked against the signed list)
 node fetch-release.mjs --from https://some-working-mirror.example/ --key ed25519:<key> --out site
