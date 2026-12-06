@@ -12,4 +12,4 @@
 - A stolen signing key breaks the trust anchor. Keep it offline; see docs/RELEASING.md.
 - Relay operators decide which reviewers are trusted for "verified" status and which content they host.
 
-Report vulnerabilities privately to the maintainers (add a contact address here before publishing).
+Report vulnerabilities privately through this repository's Security tab → "Report a vulnerability".
