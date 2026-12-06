@@ -35,7 +35,7 @@ export default async function render(root) {
     h('p', { class: 'muted' }, 'ไม่ต้องแตะโค้ดเลย คุณแค่รับไฟล์เว็บที่ผู้ดูแลลงนามไว้ ตรวจให้อัตโนมัติ แล้วนำไปวางที่ไหนก็ได้ (Netlify, GitHub Pages, nginx, S3):'),
     h('ol', { class: 'steps' },
       h('li', {}, 'ดาวน์โหลดสคริปต์เดียว ', h('code', {}, 'scripts/fetch-release.mjs'), ' (อ่านได้ในไม่กี่นาที ไม่ต้องติดตั้งอะไรเพิ่ม)'),
-      h('li', {}, 'รัน: ', cmd('node fetch-release.mjs --github OWNER/REPO@vX.Y.Z --out site\n# หรือคัดลอกจากเว็บสำรองที่มีอยู่ (ตรวจทุกไฟล์ให้):\nnode fetch-release.mjs --from https://เว็บสำรอง.example/ --out site')),
+      h('li', {}, 'รัน: ', cmd('node fetch-release.mjs --github p33mTheRealOne/chronicle@vX.Y.Z --out site\n# หรือคัดลอกจากเว็บสำรองที่มีอยู่ (ตรวจทุกไฟล์ให้):\nnode fetch-release.mjs --from https://เว็บสำรอง.example/ --out site')),
       h('li', {}, 'อัปโหลดทุกไฟล์ในโฟลเดอร์ ', h('code', {}, 'site/'), ' ขึ้นโฮสต์ ', h('b', {}, 'โดยไม่แก้ไข'), ' (ถ้าเกินแม้ไฟล์เดียว เว็บของคุณจะถูกติดป้าย "ถูกแก้ไข")'),
       h('li', {}, 'ลงทะเบียนที่อยู่ด้านล่าง หรือพิมพ์ ', h('code', {}, 'hist sites add https://เว็บของคุณ/'))),
     form,
