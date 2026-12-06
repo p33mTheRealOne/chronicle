@@ -40,7 +40,8 @@ test('fetch-release refuses tampered mirrors, wrong keys, and leaves nothing beh
     assert.deepEqual(await readdir(out).catch(() => []), []);
     r = await run(['--from', evil.url, '--out', out, '--key', generateKey().author]);
     assert.notEqual(r.status, 0); assert.match(r.stderr, /NOT signed by a trusted/);
-    r = await run(['--from', evil.url, '--out', out]); // no keys at all (trust file is empty by default)
+    const none = join(await mkdtemp(join(tmpdir(), 'keys-')), 'none.json'); await writeFile(none, '{"keys":[]}');
+    r = await run(['--from', evil.url, '--out', out, '--keys', none]); // no trusted keys at all
     assert.notEqual(r.status, 0); assert.match(r.stderr, /no trusted release keys/);
   } finally { await evil.close(); }
 });
