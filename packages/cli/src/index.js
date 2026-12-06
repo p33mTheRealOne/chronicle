@@ -201,7 +201,7 @@ try {
     case 'post': {
       const { values, positionals } = A({ title: { type: 'string' }, date: { type: 'string' }, place: { type: 'string' }, lat: { type: 'string' }, lng: { type: 'string' }, cover: { type: 'string' }, file: { type: 'string', multiple: true }, evidence: { type: 'string', multiple: true }, out: { type: 'string' }, bits: { type: 'string' } });
       const file = positionals[0]; if (!file) die('usage: hist post FILE.md');
-      let text = await readFile(file, 'utf8'); let title = values.title;
+      let text = (await readFile(file, 'utf8')).replace(/^\uFEFF/, ''); let title = values.title;
       const m = text.match(/^#\s+(.+)\n+/);
       if (!title && m) { title = m[1].trim(); text = text.slice(m[0].length); }
       if (!title) die('give --title or start the file with "# Title"');
@@ -216,7 +216,7 @@ try {
     case 'annotate': {
       const { values, positionals } = A({ kind: { type: 'string' }, text: { type: 'string' }, file: { type: 'string' }, evidence: { type: 'string', multiple: true }, out: { type: 'string' }, bits: { type: 'string' } });
       const target = positionals[0]; if (!isCid(target || '')) die('usage: hist annotate CID --kind K --text T');
-      const text = values.text || (values.file && (await readFile(values.file, 'utf8')).trim()); if (!text) die('give --text or --file');
+      const text = values.text || (values.file && (await readFile(values.file, 'utf8')).replace(/^\uFEFF/, '').trim()); if (!text) die('give --text or --file');
       const evidence = (values.evidence || []).map((e) => (isCid(e) ? { type: 'file', cid: e } : { type: 'link', url: e }));
       await publish('annotation', { kind: values.kind || 'additional_evidence', target, text, evidence: evidence.length ? evidence : undefined }, values, cfg);
       break;
