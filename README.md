@@ -15,7 +15,7 @@ Read [docs/SPEC.md](docs/SPEC.md) for the protocol.
 
 ## Quick start (needs Node 20+)
 ```bash
-git clone <this repo> && cd chronicle && npm install
+git clone https://github.com/p33mTheRealOne/chronicle && cd chronicle && npm install
 npm test                                   # 26 tests
 
 # 1) run a relay
