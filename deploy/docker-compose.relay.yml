@@ -1,0 +1,36 @@
+# Relay + automatic HTTPS (Caddy). Run from this folder:  docker compose -f docker-compose.relay.yml up -d --build
+# The relay's own port is NOT published: only Caddy (80/443) faces the internet. That matters, because the relay
+# trusts the X-Forwarded-For header that Caddy sets when it rate-limits clients by IP.
+name: chronicle
+services:
+  relay:
+    build:
+      context: ..
+      dockerfile: Dockerfile
+    restart: unless-stopped
+    expose: ["8787"]
+    volumes:
+      - relay-data:/data
+    environment:
+      RELAY_NAME: ${RELAY_NAME:-chronicle-relay}
+      MIN_BITS: ${MIN_BITS:-16}
+      PEERS: ${PEERS:-}
+      SYNC_SECONDS: ${SYNC_SECONDS:-60}
+      PROBE_MINUTES: ${PROBE_MINUTES:-15}
+      REVIEW_THRESHOLD: ${REVIEW_THRESHOLD:-}
+      MAX_FILE_MB: ${MAX_FILE_MB:-30}
+  caddy:
+    image: caddy:2
+    restart: unless-stopped
+    depends_on: [relay]
+    ports: ["80:80", "443:443", "443:443/udp"]
+    environment:
+      RELAY_DOMAIN: ${RELAY_DOMAIN:?set RELAY_DOMAIN in deploy/.env}
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy-data:/data
+      - caddy-config:/config
+volumes:
+  relay-data:
+  caddy-data:
+  caddy-config:

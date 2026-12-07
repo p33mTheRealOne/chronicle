@@ -1,0 +1,13 @@
+# Caddy obtains and renews the HTTPS certificate for {$RELAY_DOMAIN} automatically.
+# Ports 80 and 443 must be reachable and the domain's DNS A record must point at this server first.
+{$RELAY_DOMAIN} {
+	encode gzip
+	request_body {
+		max_size 31MB
+	}
+	reverse_proxy relay:8787
+	header {
+		Strict-Transport-Security "max-age=31536000"
+		-Server
+	}
+}
