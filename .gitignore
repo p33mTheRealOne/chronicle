@@ -7,3 +7,4 @@ release.key.json
 *.key.json
 .DS_Store
 .playwright-cli
+.env
