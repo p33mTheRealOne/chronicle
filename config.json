@@ -1,0 +1,4 @@
+{
+  "relays": ["https://relay.chronicle.forum"],
+  "gateways": ["https://ipfs.io", "https://dweb.link"]
+}
