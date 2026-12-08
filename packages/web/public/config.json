@@ -1,4 +1,4 @@
 {
-  "relays": ["http://localhost:8787"],
+  "relays": ["https://relay.chronicle.forum"],
   "gateways": ["https://ipfs.io", "https://dweb.link"]
 }
