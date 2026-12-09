@@ -9,3 +9,4 @@ export * from './filetypes.js';
 export * from './status.js';
 export * from './site.js';
 export * from './trust.js';
+export * from './seo.js';

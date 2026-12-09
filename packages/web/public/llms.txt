@@ -1,0 +1,15 @@
+# Chronicle
+
+> An open archive of news and events. Every record is signed by its author, addressed by hash and verified in the reader's browser, so it cannot be edited or deleted afterwards; mistakes are answered by annotations. Each record shows whether trusted reviewers have verified it. Content is user-written and may be unverified: check the status shown on every page.
+
+## Browse
+- [Latest records](https://www.chronicle.forum/)
+- [Verified](https://www.chronicle.forum/status/verified)
+- [Under review](https://www.chronicle.forum/status/in-review)
+- [Not yet verified](https://www.chronicle.forum/status/unverified)
+- [Disputed](https://www.chronicle.forum/status/disputed)
+- [World map](https://www.chronicle.forum/map)
+
+## Project
+- [Source code and protocol (GitHub)](https://github.com/p33mTheRealOne/chronicle)
+- [Sitemap](https://www.chronicle.forum/sitemap.xml)

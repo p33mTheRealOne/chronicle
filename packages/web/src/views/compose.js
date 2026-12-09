@@ -14,6 +14,15 @@ async function reencode(file, { max, quality, type }) {
   if (!blob) throw new Error('แปลงรูปไม่ได้');
   return { bytes: new Uint8Array(await blob.arrayBuffer()), mime: blob.type };
 }
+// 1200x630 centre-cropped JPEG: the size social networks and chat apps want for link previews (og:image).
+async function cropOg(file) {
+  const bmp = await createImageBitmap(file), W = 1200, H = 630, k = Math.max(W / bmp.width, H / bmp.height), w = bmp.width * k, h = bmp.height * k;
+  const c = document.createElement('canvas'); c.width = W; c.height = H;
+  const x = c.getContext('2d'); x.fillStyle = '#0a0c10'; x.fillRect(0, 0, W, H); x.drawImage(bmp, (W - w) / 2, (H - h) / 2, w, h); bmp.close?.();
+  const blob = await new Promise((r) => c.toBlob(r, 'image/jpeg', 0.84));
+  if (!blob) throw new Error('แปลงรูปไม่ได้');
+  return { bytes: new Uint8Array(await blob.arrayBuffer()), mime: blob.type };
+}
 const readBytes = async (file) => new Uint8Array(await file.arrayBuffer());
 
 export default async function render(root) {
@@ -31,7 +40,7 @@ export default async function render(root) {
   coverIn.id = 'cover-in'; coverIn.style.cssText = 'position:absolute;opacity:0;width:1px;height:1px';
   coverIn.addEventListener('change', async () => {
     const f = coverIn.files[0]; if (!f) return;
-    try { const r = await reencode(f, { max: 1600, quality: 0.82, type: 'image/webp' }); const th = await reencode(f, { max: 480, quality: 0.75, type: 'image/webp' }); const u = URL.createObjectURL(new Blob([r.bytes], { type: r.mime })); urls.push(u); S.cover = { ...r, thumb: th, url: u }; drawCover(); }
+    try { const r = await reencode(f, { max: 1600, quality: 0.82, type: 'image/webp' }); const th = await reencode(f, { max: 480, quality: 0.75, type: 'image/webp' }); const u = URL.createObjectURL(new Blob([r.bytes], { type: r.mime })); urls.push(u); S.cover = { ...r, thumb: th, og: await cropOg(f), url: u }; drawCover(); }
     catch { toast('อ่านรูปนี้ไม่ได้ ลองไฟล์ JPEG หรือ PNG'); }
   });
 
@@ -102,7 +111,7 @@ export default async function render(root) {
         return ok[0].out;
       };
       let cover;
-      if (S.cover) { status.textContent = 'กำลังอัปโหลดรูปปก…'; const r = await upload(S.cover.bytes, S.cover.mime); cover = { cid: r.cid, mime: r.mime }; if (S.cover.thumb) { status.textContent = 'กำลังอัปโหลดภาพย่อ…'; cover.thumb = (await upload(S.cover.thumb.bytes, S.cover.thumb.mime)).cid; } }
+      if (S.cover) { status.textContent = 'กำลังอัปโหลดรูปปก…'; const r = await upload(S.cover.bytes, S.cover.mime); cover = { cid: r.cid, mime: r.mime }; if (S.cover.thumb) { status.textContent = 'กำลังอัปโหลดภาพย่อ…'; cover.thumb = (await upload(S.cover.thumb.bytes, S.cover.thumb.mime)).cid; } if (S.cover.og) { status.textContent = 'กำลังอัปโหลดภาพพรีวิว…'; cover.og = (await upload(S.cover.og.bytes, S.cover.og.mime)).cid; } }
       for (const [i, f] of S.files.entries()) { status.textContent = `กำลังอัปโหลดหลักฐาน ${i + 1}/${S.files.length}…`; const r = await upload(f.bytes, f.mime); evidence.push({ type: f.mime.split('/')[0] === 'application' || f.mime === 'text/plain' ? 'document' : f.mime.split('/')[0], cid: r.cid, mime: r.mime, size: r.size, name: f.name }); }
       const body = { title: title.value.trim(), text: text.value.trim(), event_date: eventDate(), place: place.value.trim() || undefined, geo: S.geo || undefined, cover, evidence: evidence.length ? evidence : undefined };
       const r = await publishRecord('news', body, (m) => (status.textContent = m));
@@ -110,7 +119,7 @@ export default async function render(root) {
       status.textContent = '';
       const dl = URL.createObjectURL(new Blob([r.bytes], { type: 'application/json' })); urls.push(dl);
       out.replaceChildren(h('div', { class: 'done', role: 'status' }, h('b', {}, `ส่งแล้ว ${r.sent} relay`), h('p', { class: 'small', style: 'margin:0' }, 'บันทึกนี้แก้หรือลบไม่ได้แล้ว ข่าวจะอยู่ในสถานะ "ยังไม่ได้รับการยืนยัน" จนกว่าผู้ตรวจสอบจะตรวจ'),
-        h('div', { class: 'actions' }, h('a', { class: 'btn', href: '#/r/' + r.cid }, 'เปิดดูข่าว'), h('a', { class: 'btn sec', href: dl, download: r.cid + '.json' }, 'ดาวน์โหลดบันทึกที่เซ็นแล้ว'), h('button', { type: 'button', class: 'sec', onclick: () => copy(r.cid, 'คัดลอก CID แล้ว') }, icon('copy', 16), 'คัดลอก CID'))));
+        h('div', { class: 'actions' }, h('a', { class: 'btn', href: '/r/' + r.cid }, 'เปิดดูข่าว'), h('a', { class: 'btn sec', href: dl, download: r.cid + '.json' }, 'ดาวน์โหลดบันทึกที่เซ็นแล้ว'), h('button', { type: 'button', class: 'sec', onclick: () => copy(r.cid, 'คัดลอก CID แล้ว') }, icon('copy', 16), 'คัดลอก CID'))));
       out.scrollIntoView({ block: 'center' });
     } catch (x) { status.textContent = x.message; status.className = 'small err'; }
     submit.disabled = false;

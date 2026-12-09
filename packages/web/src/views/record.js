@@ -3,6 +3,9 @@ import { h, icon, pill, STATUS, fmtEventDate, fmtTime, fmtSize, short, copy, toa
 import { sources, loadRecordFull, loadReviews, verifiedUrl, fileUrl, getKey } from '../lib/api.js';
 import { publishRecord } from '../lib/publish.js';
 import { createMap } from '../lib/map.js';
+import { articleMeta } from '@chronicle/core';
+import { applyMeta, ORIGIN } from '../lib/seo.js';
+import { cfg } from '../lib/api.js';
 
 const VERDICT = { support: ['สอดคล้องกับหลักฐาน', 'ok'], refute: ['ไม่สอดคล้องกับหลักฐาน', 'bad'], insufficient: ['หลักฐานยังไม่พอ', 'warn'] };
 const KIND = { correction: 'แก้ไข', dispute: 'โต้แย้ง', additional_evidence: 'หลักฐานเพิ่ม' };
@@ -46,17 +49,18 @@ export default async function render(root, cid) {
   const urls = []; let map;
   const cleanup = () => { urls.forEach(URL.revokeObjectURL); map?.remove(); };
   if (!isCid(cid || '')) { root.append(h('h1', {}, 'CID ไม่ถูกต้อง')); return; }
-  root.append(h('a', { class: 'back', href: '#/' }, icon('back', 18), 'ข่าวทั้งหมด'), h('div', { class: 'skel' }));
+  root.append(h('a', { class: 'back', href: '/' }, icon('back', 18), 'ข่าวทั้งหมด'), h('div', { class: 'skel' }));
   let rec;
   try { rec = await loadRecordFull(cid); } catch (e) {
-    root.replaceChildren(h('a', { class: 'back', href: '#/' }, icon('back', 18), 'กลับ'), h('h1', {}, 'ตรวจสอบไม่ผ่านหรือดึงข้อมูลไม่ได้'), h('p', { class: 'err' }, e.message), h('p', { class: 'muted' }, 'เนื้อหาที่ไม่ตรงกับ CID จะไม่ถูกแสดง ลองเพิ่ม relay อื่น หรือใช้ ', h('code', {}, 'hist show ' + cid)));
+    root.replaceChildren(h('a', { class: 'back', href: '/' }, icon('back', 18), 'กลับ'), h('h1', {}, 'ตรวจสอบไม่ผ่านหรือดึงข้อมูลไม่ได้'), h('p', { class: 'err' }, e.message), h('p', { class: 'muted' }, 'เนื้อหาที่ไม่ตรงกับ CID จะไม่ถูกแสดง ลองเพิ่ม relay อื่น หรือใช้ ', h('code', {}, 'hist show ' + cid)));
     return;
   }
   const { record, bytes } = rec, b = record.body;
-  if (record.type !== 'news') { if (b.target) location.replace('#/r/' + b.target); return; }
+  if (record.type !== 'news') { if (b.target) history.replaceState(null, '', '/r/' + b.target) || window.dispatchEvent(new Event('chronicle:rerender')); return; }
 
   const [rv, notes] = await Promise.all([loadReviews(cid), loadNotes(cid)]);
   const st = STATUS[rv.status];
+  applyMeta(articleMeta(ORIGIN, { cid, title: b.title, text: b.text, created_at: record.created_at, cover: b.cover?.cid, og: b.cover?.og, status: rv.status, relayUrl: cfg.relays[0] }));
   const me = getKey().author, canReview = rv.names.has(me);
 
   const reviewRows = rv.rows.filter((r) => rv.names.has(r.record.author)).sort((a, c) => (a.record.created_at < c.record.created_at ? 1 : -1));
@@ -75,11 +79,11 @@ export default async function render(root, cid) {
     const text = h('textarea', { required: true, style: 'min-height:6rem', placeholder: 'อธิบายพร้อมแหล่งอ้างอิง' });
     const btn = h('button', { type: 'submit' }, 'ลงนามและส่ง');
     return h('details', { class: 'form' }, h('summary', {}, icon(type === 'review' ? 'shield' : 'pen', 18), title),
-      h('form', { onsubmit: async (e) => { e.preventDefault(); btn.disabled = true; try { const r = await publishRecord(type, { ...extra(kind.value), target: cid, text: text.value.trim() }, (m) => (status.textContent = m)); if (r.sent) { toast('ส่งแล้ว'); window.dispatchEvent(new HashChangeEvent('hashchange')); return; } status.textContent = 'ไม่มี relay รับ: ' + r.errs.join('; '); status.className = 'small err'; } catch (x) { status.textContent = x.message; status.className = 'small err'; } btn.disabled = false; } },
+      h('form', { onsubmit: async (e) => { e.preventDefault(); btn.disabled = true; try { const r = await publishRecord(type, { ...extra(kind.value), target: cid, text: text.value.trim() }, (m) => (status.textContent = m)); if (r.sent) { toast('ส่งแล้ว'); window.dispatchEvent(new Event('chronicle:rerender')); return; } status.textContent = 'ไม่มี relay รับ: ' + r.errs.join('; '); status.className = 'small err'; } catch (x) { status.textContent = x.message; status.className = 'small err'; } btn.disabled = false; } },
         h('div', { class: 'form', style: 'gap:.8rem' }, h('label', {}, 'ประเภท', kind), h('label', {}, 'ข้อความ', text), btn, status)));
   };
 
-  root.replaceChildren(h('a', { class: 'back', href: '#/' }, icon('back', 18), 'ข่าวทั้งหมด'), h('article', { class: 'article' },
+  root.replaceChildren(h('a', { class: 'back', href: '/' }, icon('back', 18), 'ข่าวทั้งหมด'), h('article', { class: 'article' },
     h('header', { class: 'titleblock' }, h('h1', {}, b.title),
       h('div', { class: 'byline' }, avatar(record.author, '2.25rem'), h('div', {}, h('div', { class: 'by' }, authorTag(record.author)), h('div', { class: 'muted small' }, 'บันทึกเมื่อ ' + fmtTime(record.created_at)))),
       h('div', { class: 'meta' }, b.event_date ? h('span', {}, icon('cal', 15), fmtEventDate(b.event_date)) : null, b.place ? h('span', {}, icon('pin', 15), b.place) : null),

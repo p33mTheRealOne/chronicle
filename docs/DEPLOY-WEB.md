@@ -21,6 +21,8 @@ Any static host works (Netlify, Cloudflare Pages, S3, nginx, GitHub Pages via `d
 Do not edit files, add analytics, or let the host/CDN inject scripts (Cloudflare "Rocket Loader", auto-minify, email obfuscation...). Any difference makes your site appear as **modified** in the public directory.
 The relay list is part of the signed release (`config.json`), so your copy talks to the same relays and shows the same data.
 
+Serve the site from the **root of a domain or subdomain** (the app uses real URLs like `/new` and `/r/<cid>`). Unknown paths must fall back to `index.html` (nginx: `deploy/nginx.conf`; Vercel: `deploy/vercel.json`; GitHub Pages: custom domain, which serves `404.html`).
+
 ## 3. Register your address
 ```bash
 hist sites add https://your-domain.example/ --note "backup run by <you>"

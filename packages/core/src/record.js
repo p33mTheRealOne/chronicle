@@ -38,6 +38,7 @@ export function validateBody(type, b) {
     if (b.cover !== undefined) {
       if (!b.cover || !isCid(b.cover.cid) || !isImageMime(b.cover.mime)) bad('cover must be {cid, mime} with an image mime');
       if (b.cover.thumb !== undefined && !isCid(b.cover.thumb)) bad('cover.thumb must be a CID');
+      if (b.cover.og !== undefined && !isCid(b.cover.og)) bad('cover.og must be a CID');
     }
   } else if (type === 'mirror') {
     // A website that serves the official Chronicle web app. Whether it really does is checked separately (site.js).

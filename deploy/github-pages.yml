@@ -1,4 +1,6 @@
 # For developers who want to run a backup copy on GitHub Pages WITHOUT changing any application code.
+# The app needs the ROOT of a domain: use a custom domain (Settings > Pages) or a user site (<name>.github.io), not a project sub-path.
+# Unknown URLs such as /r/<cid> are served from 404.html (part of the signed release), which boots the app.
 # 1) Create an empty repository, 2) save this file as .github/workflows/pages.yml, 3) fill the 4 values below
 #    (they are published in the release notes of each official release), 4) Settings > Pages > Source: GitHub Actions,
 # 5) run the workflow. It refuses to publish anything that is not signed by the maintainers.

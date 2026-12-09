@@ -176,3 +176,63 @@ test('a site that is down is reported as not working, and recovers when it comes
     let s = a.listSites()[0]; assert.equal(s.working, false); assert.equal(s.status, 'unreachable'); assert.equal(s.failures, 1); assert.ok(s.last_ok, 'remembers when it last worked');
   } finally { await a.close(); }
 });
+
+// ---- SEO pages and sitemap ----
+const TEMPLATE = '<!doctype html><html lang="th"><head><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="script-src \'self\'">\n  <!--seo:start--><title>home</title><!--seo:end-->\n</head><body><main id="main" tabindex="-1"><h1>home</h1></main></body></html>';
+const SITE_URL = 'https://www.chronicle.forum', RELAY = 'https://relay.chronicle.forum';
+const mkSeo = (extra = {}) => mk({ siteOrigin: SITE_URL, publicUrl: RELAY, siteTemplate: TEMPLATE, reviewThreshold: 1, ...extra });
+
+test('SEO: article page has its own title, description, canonical, OG image and escaped content', async () => {
+  const a = await mkSeo();
+  try {
+    const A = `http://127.0.0.1:${a.port}`, key = generateKey();
+    const cover = await (await upload(a, png())).json();
+    const og = await (await upload(a, new Uint8Array([0xff, 0xd8, 0xff, 0xe0, ...new Array(60).fill(3)]))).json();
+    const text = 'เนื้อข่าวยาว '.repeat(40);
+    const evil = 'หัวข่าว "><script>alert(1)</script>';
+    const n = await createRecord({ type: 'news', body: { title: evil, text, cover: { cid: cover.cid, mime: 'image/png', og: og.cid }, place: 'อุดรธานี', event_date: '2026-12-01' }, bits: 8, ...key });
+    await post(a, n.bytes);
+    const res = await fetch(`${A}/seo/r/${n.cid}`); const html = await res.text();
+    assert.equal(res.status, 200); assert.match(res.headers.get('content-type'), /text\/html/);
+    assert.ok(html.includes(`<title>${'หัวข่าว &quot;&gt;&lt;script&gt;alert(1)&lt;/script&gt;'}</title>`), 'title is the headline, escaped');
+    assert.ok(!html.includes('<script>alert(1)</script>'));
+    assert.ok(html.includes(`<link rel="canonical" href="${SITE_URL}/r/${n.cid}">`));
+    assert.ok(html.includes(`property="og:image" content="${RELAY}/blocks/${og.cid}"`), 'OG image = the cover (1200x630 version)');
+    assert.match(html, /og:image:width" content="1200"/); assert.match(html, /name="description" content="[^"]+\.\.\.">/);
+    assert.match(html, /"@type":"Article"/); assert.ok(html.includes('script-src'), 'CSP meta of the template is kept');
+    assert.match(html, /<h1>หัวข่าว/); assert.match(html, /robots" content="index,follow/);
+    assert.ok(!html.includes('<title>home</title>'));
+    assert.equal((await fetch(`${A}/seo/r/bafkreiaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa`)).status, 404);
+    assert.equal((await fetch(`${A}/seo/r/not-a-cid!`)).status, 404);
+    assert.match((await fetch(`${A}/robots.txt`).then((r) => r.text())), /Allow: \/blocks\//);
+    assert.equal((await fetch(`${A}/blocks/${n.cid}`)).headers.get('x-robots-tag'), 'noindex');
+  } finally { await a.close(); }
+});
+
+test('SEO: no cover -> default OG image; disputed and thin articles are noindex and left out of the sitemap', async () => {
+  const a = await mkSeo({ reviewThreshold: 1 });
+  try {
+    const A = `http://127.0.0.1:${a.port}`, key = generateKey(), rev = generateKey();
+    a.reviewers = new Map([[rev.author, 'R']]);
+    const mkNews = async (title, text) => { const n = await createRecord({ type: 'news', body: { title, text }, bits: 8, ...key }); await post(a, n.bytes); return n.cid; };
+    const good = await mkNews('ข่าวปกติ', 'ก'.repeat(300)), thin = await mkNews('สั้น', 'สั้นมาก'), disputed = await mkNews('ข่าวถูกโต้แย้ง', 'ข'.repeat(300));
+    await post(a, (await createRecord({ type: 'review', body: { verdict: 'refute', target: disputed, text: 'ไม่จริง' }, bits: 8, ...rev })).bytes);
+    const page = async (c) => (await fetch(`${A}/seo/r/${c}`)).text();
+    assert.ok((await page(good)).includes(`${SITE_URL}/og/news-default.png`));
+    assert.match(await page(good), /robots" content="index,follow/);
+    assert.match(await page(thin), /robots" content="noindex,follow"/);
+    assert.match(await page(disputed), /robots" content="noindex,follow"/);
+    const xml = await (await fetch(`${A}/sitemap.xml`)).text();
+    assert.match(xml, /^<\?xml/); assert.ok(xml.includes(`<loc>${SITE_URL}/r/${good}</loc>`));
+    assert.ok(!xml.includes(thin) && !xml.includes(disputed));
+    for (const p of ['/', '/new', '/map', '/sites', '/relays', '/status/verified', '/status/in-review', '/status/unverified', '/status/disputed']) assert.ok(xml.includes(`<loc>${SITE_URL}${p}</loc>`) || (p === '/' && xml.includes(`<loc>${SITE_URL}/</loc>`)), p);
+    assert.ok(!/<(priority|changefreq)>/.test(xml));
+    assert.equal((await fetch(`${A}/sitemap-pages.xml`)).status, 200);
+    assert.equal((await fetch(`${A}/sitemap-news-9.xml`)).status, 404);
+  } finally { await a.close(); }
+});
+
+test('SEO endpoints are off unless SITE_ORIGIN is configured', async () => {
+  const a = await mk();
+  try { const A = `http://127.0.0.1:${a.port}`; assert.equal((await fetch(`${A}/sitemap.xml`)).status, 404); assert.equal((await fetch(`${A}/seo/r/abc`)).status, 404); } finally { await a.close(); }
+});

@@ -3,17 +3,18 @@ import { readFile, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { FsStore } from '@chronicle/core/store';
 import { makeSafeFetch } from './safefetch.js';
+import { PAGES, STATIC_PATHS, STATUS_TH, articleMeta, renderHead, replaceSeoBlock, replaceMain, isIndexable, esc, absolute, SEO_START } from '@chronicle/core';
 import { verifySite, normalizeSiteUrl, TRUSTED_RELEASE_KEYS, generateKey, verifyRecordBytes, createBatch, fetchBlock, isCid, cidOf, checkFile, computeStatus, DEFAULT_BITS, LIMITS, MAX_FILE_BYTES, dec } from '@chronicle/core';
 
 const CORS = { 'access-control-allow-origin': '*' };
 const json = (res, code, obj) => { res.writeHead(code, { 'content-type': 'application/json', ...CORS }); res.end(JSON.stringify(obj)); };
 const fail = (message, status) => Object.assign(new Error(message), { status });
 // Uploaded files are served inert: no sniffing, sandboxed, and anything but media is a download.
-const FILE_HEADERS = (mime) => ({ 'content-type': mime, 'x-content-type-options': 'nosniff', 'content-security-policy': "sandbox; default-src 'none'; img-src data:; media-src 'self'", 'cross-origin-resource-policy': 'cross-origin', 'content-disposition': /^(image|audio|video)\//.test(mime) ? 'inline' : 'attachment', 'cache-control': 'public, max-age=31536000, immutable', ...CORS });
+const FILE_HEADERS = (mime) => ({ 'content-type': mime, ...(/^image\//.test(mime) ? {} : { 'x-robots-tag': 'noindex' }), 'x-content-type-options': 'nosniff', 'content-security-policy': "sandbox; default-src 'none'; img-src data:; media-src 'self'", 'cross-origin-resource-policy': 'cross-origin', 'content-disposition': /^(image|audio|video)\//.test(mime) ? 'inline' : 'attachment', 'cache-control': 'public, max-age=31536000, immutable', ...CORS });
 
 export class Relay {
-  constructor({ dataDir, minBits = DEFAULT_BITS, peers = [], batchSeconds = 60, syncSeconds = 120, perAuthorPerHour = 30, perIpPerMinute = 20, kuboApi = '', name = 'chronicle-relay', maxFileBytes = MAX_FILE_BYTES, fileBytesPerIpPerHour = 200 * 1024 * 1024, orphanHours = 24, reviewThreshold, releaseKeys = TRUSTED_RELEASE_KEYS, allowPrivateMirrors = false, allowInsecureMirrors = false, probeMinutes = 15 }) {
-    Object.assign(this, { releaseKeys, allowPrivateMirrors, allowInsecureMirrors, probeMinutes, dataDir, minBits, peers, batchSeconds, syncSeconds, perAuthorPerHour, perIpPerMinute, kuboApi, name, maxFileBytes, fileBytesPerIpPerHour, orphanHours, reviewThreshold });
+  constructor({ dataDir, minBits = DEFAULT_BITS, peers = [], batchSeconds = 60, syncSeconds = 120, perAuthorPerHour = 30, perIpPerMinute = 20, kuboApi = '', name = 'chronicle-relay', maxFileBytes = MAX_FILE_BYTES, fileBytesPerIpPerHour = 200 * 1024 * 1024, orphanHours = 24, reviewThreshold, releaseKeys = TRUSTED_RELEASE_KEYS, allowPrivateMirrors = false, allowInsecureMirrors = false, probeMinutes = 15, siteOrigin = '', publicUrl = '', siteTemplate = null }) {
+    Object.assign(this, { siteOrigin: siteOrigin.replace(/\/$/, ''), publicUrl: publicUrl.replace(/\/$/, ''), siteTemplate, releaseKeys, allowPrivateMirrors, allowInsecureMirrors, probeMinutes, dataDir, minBits, peers, batchSeconds, syncSeconds, perAuthorPerHour, perIpPerMinute, kuboApi, name, maxFileBytes, fileBytesPerIpPerHour, orphanHours, reviewThreshold });
     this.store = new FsStore(join(dataDir, 'blocks'));
     this.files = new FsStore(join(dataDir, 'files'));
     this.fileMeta = new Map();   // cid -> { mime, size, t, ref }
@@ -23,6 +24,7 @@ export class Relay {
     this.reviewers = new Map();  // author -> name (trusted reviewers)
     this.reviews = new Map();    // target cid -> [{author, verdict, created_at, cid}]
     this.notes = new Map();      // target cid -> annotation count
+    this.touched = new Map();    // target cid -> newest annotation/review time (sitemap lastmod)
     this.sites = new Map();      // normalized url -> { url, cid, author, created_at, note, check }
     this.checks = new Map();     // normalized url -> last probe result (persisted in sites.json)
     this.safeFetch = makeSafeFetch({ allowPrivate: allowPrivateMirrors });
@@ -66,12 +68,13 @@ export class Relay {
     this.reviewThreshold = this.reviewThreshold || 3;
   }
 
-  filesOf(r) { return [r.body.cover?.cid, r.body.cover?.thumb, ...(r.body.evidence || []).map((e) => e.cid)].filter(Boolean); }
+  filesOf(r) { return [r.body.cover?.cid, r.body.cover?.thumb, r.body.cover?.og, ...(r.body.evidence || []).map((e) => e.cid)].filter(Boolean); }
 
   indexRecord(cid, r) {
     const b = r.body;
     this.index.set(cid, { cid, type: r.type, created_at: r.created_at, title: b.title, author: r.author, target: b.target, kind: b.kind, verdict: b.verdict,
-      event_date: b.event_date, place: b.place, lat: b.geo?.lat, lng: b.geo?.lng, cover: b.cover?.cid, thumb: b.cover?.thumb, excerpt: r.type === 'news' ? b.text.slice(0, 180) : undefined });
+      event_date: b.event_date, place: b.place, lat: b.geo?.lat, lng: b.geo?.lng, cover: b.cover?.cid, thumb: b.cover?.thumb, og: b.cover?.og, len: r.type === 'news' ? b.text.replace(/\s+/g, ' ').trim().length : undefined, excerpt: r.type === 'news' ? b.text.slice(0, 180) : undefined });
+    if (r.type === 'review' || r.type === 'annotation') { const prev = this.touched.get(b.target); if (!prev || r.created_at > prev) this.touched.set(b.target, r.created_at); }
     if (r.type === 'review') { const a = this.reviews.get(b.target) || []; a.push({ author: r.author, verdict: b.verdict, created_at: r.created_at, cid }); this.reviews.set(b.target, a); }
     if (r.type === 'mirror') {
       try {
@@ -204,6 +207,52 @@ ${bad.length ? `<p class="w">เตือน: ${bad.length} เว็บที�
 <p>อ่านจาก terminal: <code>hist feed</code> · <code>hist sites</code></p>`;
   }
 
+  // ---- SEO: per-article HTML (title, description, Open Graph, JSON-LD) and the sitemap -----------------------------
+  // The static website cannot know which articles exist, so its host (Vercel rewrite, see deploy/vercel.json) sends /r/<cid>
+  // here. We take the site's own index.html, swap in this article's head tags and readable text, and hand it back. The SPA then
+  // takes over in the browser. Everything user-written goes through esc()/jsonLd(); the CSP meta tag of the template is kept.
+  get seoOn() { return !!this.siteOrigin; }
+  async template() {
+    if (this.siteTemplate) return this.siteTemplate;
+    if (this._tpl && Date.now() - this._tplAt < 300_000) return this._tpl;
+    try { const r = await fetch(this.siteOrigin + '/', { signal: AbortSignal.timeout(8000), headers: { 'user-agent': 'chronicle-relay-seo/1' } }); if (r.ok) { const t = await r.text(); if (t.includes(SEO_START) && t.includes('<main id="main"')) { this._tpl = t; this._tplAt = Date.now(); } } } catch { /* keep the last good copy */ }
+    return this._tpl || null;
+  }
+  async shell(head, main) {
+    const t = await this.template();
+    if (t) return replaceMain(replaceSeoBlock(t, head), main);
+    return `<!doctype html><html lang="th"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">${head}</head><body><main id="main">${main}</main></body></html>`;
+  }
+  async articlePage(cid) {
+    const hdr = { 'content-type': 'text/html; charset=utf-8', 'x-content-type-options': 'nosniff', ...(this.siteTemplate ? {} : {}) };
+    const missing = async (status, title) => ({ status, headers: { ...hdr, 'cache-control': 'public, max-age=60' }, body: await this.shell(renderHead({ title: `${title} | Chronicle`, description: 'ไม่พบบันทึกนี้', canonical: absolute(this.siteOrigin, '/'), noindex: true }), `<div class="col"><h1>${esc(title)}</h1><p><a href="/">กลับหน้าแรก</a></p></div>`) });
+    if (!/^[a-z0-9]+$/.test(cid) || !this.index.has(cid) || this.index.get(cid).type !== 'news') return missing(404, 'ไม่พบบันทึก');
+    if (this.blocked.has(cid)) return missing(410, 'บันทึกนี้ถูกซ่อนโดยผู้ดูแล relay');
+    const bytes = await this.store.get(cid); let rec; try { rec = JSON.parse(dec.decode(bytes)); } catch { return missing(404, 'ไม่พบบันทึก'); }
+    const b = rec.body, status = this.statusOf(cid).status;
+    const meta = articleMeta(this.siteOrigin, { cid, title: b.title, text: b.text, created_at: rec.created_at, cover: b.cover?.cid, og: b.cover?.og, status, relayUrl: this.publicUrl });
+    const coverUrl = b.cover && this.publicUrl ? `${this.publicUrl}/blocks/${b.cover.og || b.cover.cid}` : '';
+    const ev = (b.evidence || []).map((e) => (e.url ? `<li><a href="${esc(e.url)}" rel="nofollow ugc noopener noreferrer">${esc(e.url)}</a></li>` : `<li>${esc(e.name || e.type)}</li>`)).join('');
+    const main = `<div class="col"><article class="article"><header class="titleblock"><h1>${esc(b.title)}</h1><div class="meta"><span>สถานะ: ${esc(STATUS_TH[status])}</span>${b.event_date ? `<span>${esc(b.event_date)}</span>` : ''}${b.place ? `<span>${esc(b.place)}</span>` : ''}<time datetime="${esc(rec.created_at)}">${esc(rec.created_at.slice(0, 10))}</time></div></header>${coverUrl ? `<div class="cover"><img src="${esc(coverUrl)}" alt="${esc(b.title)}"></div>` : ''}<div class="body">${esc(b.text)}</div>${ev ? `<h2>หลักฐาน</h2><ul>${ev}</ul>` : ''}</article></div>`;
+    return { status: 200, headers: { ...hdr, 'cache-control': 'public, max-age=300, s-maxage=600, stale-while-revalidate=86400' }, body: await this.shell(renderHead(meta), main) };
+  }
+  sitemapNews() {
+    return [...this.index.values()].filter((r) => r.type === 'news' && !this.blocked.has(r.cid) && isIndexable({ status: this.statusOf(r.cid).status, text: 'x'.repeat(r.len || 0) }))
+      .sort((a, b) => (a.created_at < b.created_at ? 1 : -1)).map((r) => ({ loc: `${this.siteOrigin}/r/${r.cid}`, lastmod: (this.touched.get(r.cid) && this.touched.get(r.cid) > r.created_at ? this.touched.get(r.cid) : r.created_at), image: (r.og || r.cover) && this.publicUrl ? `${this.publicUrl}/blocks/${r.og || r.cover}` : '' }));
+  }
+  sitemapXml(entries) {
+    const u = entries.map((e) => `<url><loc>${esc(e.loc)}</loc>${e.lastmod ? `<lastmod>${esc(e.lastmod)}</lastmod>` : ''}${e.image ? `<image:image><image:loc>${esc(e.image)}</image:loc></image:image>` : ''}</url>`).join('');
+    return `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:image="http://www.google.com/schemas/sitemap-image/1.1">${u}</urlset>`;
+  }
+  sitemapFor(name) {
+    const CH = 10_000, pages = STATIC_PATHS.map((p) => ({ loc: absolute(this.siteOrigin, p === '/' ? '/' : p) })), news = this.sitemapNews();
+    if (name === 'sitemap.xml' && news.length <= CH) return this.sitemapXml([...pages, ...news]);
+    if (name === 'sitemap.xml') { const n = Math.ceil(news.length / CH); const items = ['sitemap-pages.xml', ...Array.from({ length: n }, (_, i) => `sitemap-news-${i + 1}.xml`)].map((f) => `<sitemap><loc>${esc(this.siteOrigin + '/' + f)}</loc></sitemap>`).join(''); return `<?xml version="1.0" encoding="UTF-8"?>\n<sitemapindex xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">${items}</sitemapindex>`; }
+    if (name === 'sitemap-pages.xml') return this.sitemapXml(pages);
+    const m = name.match(/^sitemap-news-(\d+)\.xml$/); if (m) { const i = +m[1] - 1; return i >= 0 && news.slice(i * CH, (i + 1) * CH).length ? this.sitemapXml(news.slice(i * CH, (i + 1) * CH)) : null; }
+    return null;
+  }
+
   feed({ limit = 50, before, type, geo } = {}) {
     return [...this.index.values()]
       .filter((r) => !this.blocked.has(r.cid) && (!type || r.type === type) && (!before || r.created_at < before) && (!geo || (r.lat !== undefined && r.type === 'news')))
@@ -230,20 +279,23 @@ ${bad.length ? `<p class="w">เตือน: ${bad.length} เว็บที�
         }
         if (req.method === 'POST' && p === '/files') return json(res, 201, await this.ingestFile(await this.readBody(req, this.maxFileBytes), { ip }));
         if (req.method !== 'GET') return json(res, 405, { error: 'method not allowed' });
+        let m;
         if (p === '/') { res.writeHead(200, { 'content-type': 'text/html; charset=utf-8', 'content-security-policy': "default-src 'none'; style-src 'unsafe-inline'", 'x-content-type-options': 'nosniff' }); return res.end(this.homePage()); }
+        if (p === '/robots.txt') { res.writeHead(200, { 'content-type': 'text/plain; charset=utf-8' }); return res.end('# This is a data relay. Article pages live on the website; images must stay fetchable for link previews.\nUser-agent: *\nAllow: /blocks/\nAllow: /seo/\nAllow: /sitemap\nDisallow: /\n'); }
+        if (this.seoOn && (m = p.match(/^\/seo\/r\/([^/]+)$/))) { const r = await this.articlePage(m[1]); res.writeHead(r.status, r.headers); return res.end(r.body); }
+        if (this.seoOn && (m = p.match(/^\/(sitemap[a-z0-9-]*\.xml)$/))) { const x = this.sitemapFor(m[1]); if (!x) return json(res, 404, { error: 'not found' }); res.writeHead(200, { 'content-type': 'application/xml; charset=utf-8', 'cache-control': 'public, max-age=300, s-maxage=900' }); return res.end(x); }
         if (p === '/mirrors') return json(res, 200, { items: this.listSites(), trusted_keys: this.releaseKeys.length, probe_minutes: this.probeMinutes });
         if (p === '/info' || p === '/health') return json(res, 200, { name: this.name, relay: this.key.author, head: this.head, seq: this.seq, minBits: this.minBits, records: this.index.size, files: this.fileMeta.size, maxFileBytes: this.maxFileBytes, pending: this.pending.size, peers: this.peers });
         if (p === '/head') return json(res, 200, { head: this.head, seq: this.seq, relay: this.key.author });
         if (p === '/reviewers') return json(res, 200, { threshold: this.reviewThreshold, reviewers: [...this.reviewers].map(([author, name]) => ({ author, name })) });
         if (p === '/feed') return json(res, 200, { items: this.feed({ limit: Math.min(+url.searchParams.get('limit') || 50, 500), before: url.searchParams.get('before') || undefined, type: url.searchParams.get('type') || undefined, geo: url.searchParams.get('geo') === '1' }) });
         if (p === '/index') return json(res, 200, { records: [...this.index.keys()].filter((c) => !this.blocked.has(c)) });
-        let m;
         if ((m = p.match(/^\/records\/([a-z0-9]+)\/annotations$/))) return json(res, 200, { items: [...this.index.values()].filter((r) => r.type === 'annotation' && r.target === m[1] && !this.blocked.has(r.cid)).sort((a, b) => (a.created_at < b.created_at ? -1 : 1)) });
         if ((m = p.match(/^\/records\/([a-z0-9]+)\/reviews$/))) return json(res, 200, { items: (this.reviews.get(m[1]) || []).filter((r) => !this.blocked.has(r.cid)) });
         if ((m = p.match(/^\/blocks\/([a-z0-9]+)$/))) {
           if (this.blocked.has(m[1])) return json(res, 451, { error: 'blocked by this relay operator' });
           const rec = await this.store.get(m[1]);
-          if (rec) { res.writeHead(200, { 'content-type': 'application/octet-stream', 'cache-control': 'public, max-age=31536000, immutable', ...CORS }); return res.end(Buffer.from(rec)); }
+          if (rec) { res.writeHead(200, { 'content-type': 'application/octet-stream', 'x-robots-tag': 'noindex', 'cache-control': 'public, max-age=31536000, immutable', ...CORS }); return res.end(Buffer.from(rec)); }
           const f = await this.files.get(m[1]);
           if (f) { res.writeHead(200, FILE_HEADERS(this.fileMeta.get(m[1])?.mime || 'application/octet-stream')); return res.end(Buffer.from(f)); }
           return json(res, 404, { error: 'not found' });

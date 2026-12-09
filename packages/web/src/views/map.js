@@ -5,7 +5,7 @@ import { createMap, setGlobe, geocode } from '../lib/map.js';
 export default async function render(root) {
   root.append(h('div', { class: 'head' }, h('div', {}, h('h1', {}, 'แผนที่ข่าว'), h('p', { class: 'muted' }, 'ข่าวทุกที่ที่ระบุตำแหน่ง แตะหมุดเพื่อดูรายละเอียด ลากเพื่อหมุนโลก'))));
   let items = [];
-  try { items = (await getFeed({ type: 'news', geo: '1', limit: '500' })).items; } catch (e) { root.append(h('div', { class: 'empty' }, h('h2', {}, 'เชื่อมต่อ relay ไม่ได้'), h('a', { class: 'btn', href: '#/relays' }, 'จัดการ relay'))); return; }
+  try { items = (await getFeed({ type: 'news', geo: '1', limit: '500' })).items; } catch (e) { root.append(h('div', { class: 'empty' }, h('h2', {}, 'เชื่อมต่อ relay ไม่ได้'), h('a', { class: 'btn', href: '/relays' }, 'จัดการ relay'))); return; }
 
   const mapEl = h('div', { class: 'map' });
   const search = h('input', { type: 'search', placeholder: 'ค้นหาสถานที่บนแผนที่', 'aria-label': 'ค้นหาสถานที่', autocomplete: 'off' });
@@ -23,7 +23,7 @@ export default async function render(root) {
 
   const popupNode = (list_) => h('div', { class: 'pop' }, list_.slice(0, 4).map((i) => h('div', { class: 'pop' },
     i.cover ? h('img', { src: fileUrl(i.thumb || i.cover), alt: '', onerror: (e) => e.target.remove() }) : null, h('div', {}, pill(i.status)), h('b', {}, i.title),
-    h('span', { class: 'small', style: 'color:#566377' }, [fmtEventDate(i.event_date), i.place].filter(Boolean).join(' · ')), h('a', { href: '#/r/' + i.cid }, 'อ่านข่าว →'))));
+    h('span', { class: 'small', style: 'color:#566377' }, [fmtEventDate(i.event_date), i.place].filter(Boolean).join(' · ')), h('a', { href: '/r/' + i.cid }, 'อ่านข่าว →'))));
   const openPopup = (lngLat, arr) => { popup?.remove(); popup = new lib.Popup({ closeButton: true, maxWidth: '18rem', offset: 10 }).setLngLat(lngLat).setDOMContent(popupNode(arr)).addTo(map); };
 
   list.append(...(items.length ? items.map((i) => h('button', { type: 'button', class: 'mrow', onclick: () => { map.flyTo({ center: [i.lng, i.lat], zoom: Math.max(map.getZoom(), 6), essential: true }); openPopup([i.lng, i.lat], [i]); mapEl.scrollIntoView({ block: 'nearest' }); } },

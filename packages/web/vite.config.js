@@ -1,4 +1,5 @@
-// base './' => the built site works from any domain, any sub-path, or straight from IPFS.
+// base '/' => the app lives at the ROOT of a domain (real URLs like /new and /r/<cid> need absolute asset paths).
+// Mirrors must therefore be served from the root of a domain or subdomain, not from a sub-path.
 // The CSP is injected only into production builds (the dev server needs inline scripts). It limits SCRIPTS to
 // this site's own files, so a CDN, proxy or browser add-on cannot slip extra code into the page.
 const CSP = [
@@ -15,4 +16,4 @@ const CSP = [
   "form-action 'none'",
 ].join('; ');
 const csp = { name: 'chronicle-csp', apply: 'build', transformIndexHtml: (html) => html.replace('<head>', `<head>\n  <meta http-equiv="Content-Security-Policy" content="${CSP}">`) };
-export default { base: './', plugins: [csp], build: { target: 'es2022', outDir: 'dist' } };
+export default { base: '/', plugins: [csp], build: { target: 'es2022', outDir: 'dist' } };

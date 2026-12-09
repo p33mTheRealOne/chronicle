@@ -11,6 +11,6 @@
     "relay": "node packages/relay/src/index.js",
     "hist": "node packages/cli/src/index.js",
     "web:dev": "npm -w @chronicle/web run dev",
-    "web:build": "npm -w @chronicle/web run build"
+    "web:build": "npm -w @chronicle/web run build && node scripts/prerender.mjs"
   }
 }

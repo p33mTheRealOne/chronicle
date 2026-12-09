@@ -70,7 +70,7 @@ exit
 git clone https://github.com/p33mTheRealOne/chronicle.git
 cd chronicle/deploy
 cp relay.env.example .env
-nano .env                          # แก้ RELAY_DOMAIN เป็นโดเมนจริง และ RELAY_NAME
+nano .env                          # แก้ RELAY_DOMAIN, RELAY_NAME และ SITE_ORIGIN / PUBLIC_URL (ดู docs/SEO.md)
 docker compose -f docker-compose.relay.yml up -d --build
 docker compose -f docker-compose.relay.yml logs -f --tail 50    # ดู log (Ctrl+C ออก)
 ```

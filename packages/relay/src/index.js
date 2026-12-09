@@ -16,6 +16,8 @@ const relay = await new Relay({
   allowPrivateMirrors: env.ALLOW_PRIVATE_MIRRORS === '1',
   allowInsecureMirrors: env.ALLOW_INSECURE_MIRRORS === '1',
   probeMinutes: +env.PROBE_MINUTES || 15,
+  siteOrigin: env.SITE_ORIGIN || '',
+  publicUrl: env.PUBLIC_URL || '',
   name: env.RELAY_NAME || 'chronicle-relay',
 }).init();
 await relay.listen(+env.PORT || 8787);

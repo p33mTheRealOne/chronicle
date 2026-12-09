@@ -51,7 +51,7 @@ export default async function render(root) {
         bad.length ? [h('h2', {}, `ถูกแก้ไขจากต้นฉบับ (${bad.length})`), h('p', { class: 'small muted' }, 'ไฟล์ไม่ตรงกับ release ที่ลงนาม อาจถูกฝังโค้ดอันตราย อย่าใช้เว็บเหล่านี้'), bad.map((s) => siteRow(s, 'bad'))] : null,
         h('h2', {}, `ใช้งานไม่ได้ (${down.length})`), down.length ? down.map((s) => siteRow(s, 'down')) : h('p', { class: 'muted' }, 'ไม่มี'),
         h('p', { class: 'small muted', style: 'margin-top:1.5rem' }, `ผลรวมจาก ${relays} relay · ตรวจซ้ำอัตโนมัติทุก 15 นาที · การตรวจนี้ยืนยันว่าไฟล์ตรงกับต้นฉบับ ณ เวลาที่ตรวจ ถ้าต้องการความมั่นใจสูงสุดให้ตรวจเองด้วย hist sites --verify`)));
-    } catch (e) { body.replaceChildren(h('p', { class: 'err' }, e.message), h('a', { class: 'btn', href: '#/relays' }, 'จัดการ relay')); }
+    } catch (e) { body.replaceChildren(h('p', { class: 'err' }, e.message), h('a', { class: 'btn', href: '/relays' }, 'จัดการ relay')); }
   }
   load();
 }

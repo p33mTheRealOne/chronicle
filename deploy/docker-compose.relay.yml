@@ -19,6 +19,8 @@ services:
       PROBE_MINUTES: ${PROBE_MINUTES:-15}
       REVIEW_THRESHOLD: ${REVIEW_THRESHOLD:-}
       MAX_FILE_MB: ${MAX_FILE_MB:-30}
+      SITE_ORIGIN: ${SITE_ORIGIN:-}
+      PUBLIC_URL: ${PUBLIC_URL:-}
   caddy:
     image: caddy:2
     restart: unless-stopped

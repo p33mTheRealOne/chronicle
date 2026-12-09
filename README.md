@@ -61,6 +61,9 @@ Optional: `KUBO_API=http://127.0.0.1:5001` also publishes every block to your IP
 ## Official releases, mirrors and tamper checks
 The web app is released as a signed list of file hashes (`release.json` + `release.sig`). Relays register websites that people announce (`hist sites add`), check them against the signed list every 15 minutes, and publish *working / not working / modified*. Maintainers: see [docs/RELEASING.md](docs/RELEASING.md). Be aware of the limits in [SECURITY.md](SECURITY.md): the system makes tampering visible, it cannot physically prevent someone editing files on their own server. Until maintainers add their public key to `packages/core/src/trust.js`, relays report every site as "cannot verify".
 
+## SEO and link previews
+Every page has real URLs (`/new`, `/map`, `/status/verified`, `/r/<cid>`), its own title, description, canonical URL, Open Graph image and JSON-LD. Fixed pages are prerendered at build time and signed with the release; article pages are rendered by the relay (`SITE_ORIGIN`, `PUBLIC_URL`) and the sitemap is generated from real articles. Disputed and very short articles are `noindex`. Details and deployment steps: [docs/SEO.md](docs/SEO.md). The site must be served from the **root** of a domain.
+
 ## Moderation
 Operators can hide a CID with a line in `DATA_DIR/blocked.txt` and restart the relay. That only affects that relay's feed/blocks; the record and other relays are untouched. See SPEC section 8.
 

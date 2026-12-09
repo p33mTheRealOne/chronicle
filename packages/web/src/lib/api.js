@@ -5,7 +5,7 @@ export const ls = { get: (k, d) => { try { return JSON.parse(localStorage.getIte
 // config.json is the only thing a redeployer must edit: relays, gateways, map tiles, geocoder.
 export const cfg = { relays: [], gateways: [], tiles: 'https://tile.openstreetmap.org/{z}/{x}/{y}.png', tileAttribution: '© OpenStreetMap contributors', geocoder: 'https://nominatim.openstreetmap.org' };
 export async function loadConfig() {
-  try { Object.assign(cfg, await (await fetch('./config.json')).json()); } catch {}
+  try { Object.assign(cfg, await (await fetch('/config.json')).json()); } catch {}
   const q = new URLSearchParams(location.search).get('relay');
   const mine = ls.get('chronicle.relays', null);
   if (q) cfg.relays = [q, ...cfg.relays]; else if (mine) cfg.relays = mine;
