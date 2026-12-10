@@ -31,7 +31,7 @@
 - `og:image` = ภาพพรีวิว 1200×630 ที่เบราว์เซอร์สร้างตอนอัปโหลดปก (`cover.og`) ถ้าไม่มี (ข่าวเก่าหรือส่งจาก CLI) ใช้รูปปกเดิม ถ้าไม่มีปกเลยใช้ `/og/news-default.png`
 - ข่าวที่ **ถูกโต้แย้ง** หรือ **เนื้อหาสั้นกว่า 100 ตัวอักษร** ติด `noindex` และไม่อยู่ใน sitemap (ยังอ่านและแชร์ลิงก์ได้) เพื่อไม่ให้ข้อมูลที่ถูกหักล้างหรือหน้าบางๆ จากการส่งฟรีไปปะปนผลค้นหา แก้เกณฑ์ที่ `isIndexable` ใน `seo.js`
 
-เว็บเป็นไฟล์ static จึงไม่รู้ว่ามีข่าวอะไรบ้าง ส่วนนี้ทำโดย **relay**: `GET /seo/r/<cid>` เอา `index.html` ของเว็บมาเปลี่ยนส่วนหัว (title, OG, JSON-LD) และใส่เนื้อข่าว (escape ทุกส่วน) ส่วน `GET /sitemap.xml` สร้างจากรายการข่าวจริง (มีรูปปกใน `<image:image>`, `lastmod` = เวลาล่าสุดที่มีคำชี้แจง/รีวิว, แยกไฟล์ทุก 10,000 ข่าว)
+เว็บเป็นไฟล์ static จึงไม่รู้ว่ามีข่าวอะไรบ้าง ส่วนนี้ทำโดย **relay**: `GET /seo/r/<cid>` เอา `index.html` ของเว็บมาเปลี่ยนส่วนหัว (title, OG, JSON-LD) และใส่เนื้อข่าว (escape ทุกส่วน) ส่วน `GET /sitemap-news.xml` สร้างจากรายการข่าวจริง (มีรูปปกใน `<image:image>`, `lastmod` = เวลาล่าสุดที่มีคำชี้แจง/รีวิว)
 
 ตั้งค่า relay (ไฟล์ `deploy/.env`):
 ```
@@ -41,16 +41,39 @@ PUBLIC_URL=https://relay.chronicle.forum
 ถ้าไม่ตั้ง `SITE_ORIGIN` ฟังก์ชันนี้ปิดอยู่
 
 ## ตั้งค่า Vercel
-1. คัดลอก `deploy/vercel.json` ไปไว้ในโฟลเดอร์ `site/` (ข้างๆ `index.html`) ก่อนสั่ง `vercel --prod` ไฟล์นี้ไม่ใช่ส่วนหนึ่งของ release และไม่ถูกเสิร์ฟ
-2. ไฟล์นั้นทำ 3 อย่าง: ส่ง `/sitemap.xml` ไป relay, ส่ง `/r/<cid>` ที่มาจาก **บอท/ตัวสร้างพรีวิว** ไป relay และส่งผู้ใช้จริงไปที่ `index.html` (ผู้ใช้จริงจึงไม่พึ่ง relay ตัวเดียวเพื่อเปิดหน้าข่าว) ถ้าต้องการให้ทุกคนได้หน้าที่ relay เรนเดอร์ ให้ลบกฎ `has` ออก แต่หน้าข่าวจะพึ่ง relay ตัวนั้น
-3. ตั้ง `chronicle.forum` ให้ redirect ไป `www.chronicle.forum` (Vercel → Project → Domains) เพื่อให้มี canonical เดียว
-4. ทดสอบหลัง deploy:
-```bash
-curl -s -A "facebookexternalhit/1.1" https://www.chronicle.forum/r/<cid> | grep -E "<title>|og:image|canonical"
-curl -s https://www.chronicle.forum/sitemap.xml | head
-curl -s https://www.chronicle.forum/robots.txt
-```
-ตรวจพรีวิวด้วย Facebook Sharing Debugger และ LINE/Discord/Slack (วางลิงก์ในแชตทดสอบ) หมายเหตุ: บอทอ่านค่าแคช ถ้าแก้แล้วไม่เปลี่ยนให้กด Scrape Again
+เว็บสร้าง HTML รายหน้า, `404.html` และ sitemap ให้เองทุกครั้งที่ `vite build` ทำงาน (ผ่าน plugin ใน `packages/web/vite.config.js`) จึงไม่ขึ้นกับว่า Vercel จะรันคำสั่ง build ใด ที่ Vercel ต้องตั้ง 2 อย่าง:
+
+1. **ให้ Vercel อ่าน `vercel.json`** ไฟล์นี้มี 3 ชุดที่ตรงกัน ใช้ตัวที่ตรงกับ **Root Directory** ของโปรเจกต์ (Vercel → Project → Settings → General):
+   - Root Directory ว่าง (รากของ repo) → ใช้ `vercel.json` ที่รากของ repo (กำหนด build command และ output ให้เอง)
+   - Root Directory = `packages/web` → ใช้ `packages/web/vercel.json`
+   - deploy โฟลเดอร์ `site/` จาก release ที่ลงนาม → คัดลอก `deploy/vercel.json` ไปไว้ข้าง `index.html`
+
+   ใน Settings → Build & Output อย่าเปิดสวิตช์ Override ของ Build Command / Output Directory ถ้าเปิด ค่าในหน้าเว็บจะชนะค่าในไฟล์
+2. **ใน `vercel.json` มีกฎ rewrite:** `/sitemap-news.xml` ไป relay และ `/r/<cid>` ที่มาจากบอท/ตัวสร้างพรีวิว (Discordbot, facebookexternalhit, Twitterbot, Slackbot, LINE ผ่าน facebookexternalhit ฯลฯ) ไป relay ส่วนผู้ใช้จริงได้ `index.html` (ไม่พึ่ง relay ตัวเดียวเพื่อเปิดหน้าข่าว) ถ้าต้องการให้ทุกคนได้หน้าที่ relay เรนเดอร์ ให้ลบ `has` ออก กฎนี้ชี้ไปที่ `https://relay.chronicle.forum` ถ้า relay ใช้ชื่ออื่นให้แก้ทั้ง 3 ไฟล์ (มีเทสต์ตรวจว่าตรงกัน) และ relay ต้องตั้ง `SITE_ORIGIN` / `PUBLIC_URL`
+
+ตั้ง `chronicle.forum` ให้ redirect ไป `www.chronicle.forum` (Project → Domains) เพื่อให้มี canonical เดียว
+
+## Sitemap
+- `https://www.chronicle.forum/sitemap.xml` เป็นไฟล์ index ที่สร้างตอน build ชี้ไป 2 ไฟล์
+  - `/sitemap-pages.xml` (ไฟล์ static: หน้าที่มี URL ตายตัว 9 หน้า) มีเสมอ
+  - `/sitemap-news.xml` (ข่าวทั้งหมดที่ควรถูกจัดทำดัชนี สร้างโดย relay ผ่านกฎ rewrite) มีรูปปกใน `<image:image>` และ `lastmod` ที่ตรงจริง ถ้า relay ยังไม่ได้ตั้ง `SITE_ORIGIN` ไฟล์นี้จะ 404 (Search Console จะรายงานว่าอ่านไฟล์ลูกนี้ไม่ได้ แต่ไฟล์ pages ยังใช้ได้)
+- ไฟล์ข่าวมีข่าวใหม่สุดไม่เกิน 40,000 รายการ (ขีดจำกัดของโปรโตคอลคือ 50,000 ต่อไฟล์)
+
+## ทำไมลิงก์ไม่ขึ้นรูปบน Discord / Facebook / X
+ไล่เช็กตามลำดับ:
+1. **ลิงก์ที่แปะต้องเป็น URL จริง** เช่น `https://www.chronicle.forum/new` ลิงก์แบบ `https://www.chronicle.forum/#/new` บอทเห็นเป็นหน้าแรกเสมอ
+2. **ดู HTML ที่บอทเห็น** (บอทไม่รัน JavaScript) ใน PowerShell:
+   ```powershell
+   curl.exe -s -A "Discordbot/2.0" https://www.chronicle.forum/new | Select-String "og:image","og:title","<title>"
+   ```
+   ต้องเห็น `og:image` ที่เป็นลิงก์เต็มของ `/og/new.png` ถ้าไม่เห็น แปลว่า deploy ยังเป็น build เก่า ให้ Redeploy ใหม่ (ปิดแคช build: Deployments → ⋯ → Redeploy ติ๊ก "Use existing Build Cache" ออก)
+3. **เปิดรูปตรงๆ** `https://www.chronicle.forum/og/home.png` ต้องขึ้นรูป
+4. **Vercel Firewall / Attack Challenge Mode / Deployment Protection** ต้องไม่ถูกเปิดสำหรับ production เพราะจะบล็อกบอท ตรวจที่ Project → Settings → Deployment Protection และแท็บ Firewall
+5. **แคช:** Discord จำพรีวิวเก่าไว้ ลองลิงก์ใหม่เป็น `.../new?v=2` Facebook ใช้ Sharing Debugger กด **Scrape Again** X/LINE ไม่มีเครื่องมือล้างแคชทางการ ให้ใช้ URL ใหม่ (`?v=2`) ทดสอบ
+6. หน้าข่าว `/r/<cid>` ต้องมี relay ที่ตั้ง `SITE_ORIGIN` และ `PUBLIC_URL` แล้วและ rewrite ใน `vercel.json` ทำงาน ทดสอบ:
+   ```powershell
+   curl.exe -s -A "Discordbot/2.0" https://www.chronicle.forum/r/<cid> | Select-String "og:image","<title>"
+   ```
 
 ## หลัง deploy
 - **Google Search Console:** เพิ่ม property แบบ Domain (ยืนยันด้วย DNS TXT) แล้วส่ง `https://www.chronicle.forum/sitemap.xml`

@@ -249,6 +249,7 @@ ${bad.length ? `<p class="w">เตือน: ${bad.length} เว็บที�
     if (name === 'sitemap.xml' && news.length <= CH) return this.sitemapXml([...pages, ...news]);
     if (name === 'sitemap.xml') { const n = Math.ceil(news.length / CH); const items = ['sitemap-pages.xml', ...Array.from({ length: n }, (_, i) => `sitemap-news-${i + 1}.xml`)].map((f) => `<sitemap><loc>${esc(this.siteOrigin + '/' + f)}</loc></sitemap>`).join(''); return `<?xml version="1.0" encoding="UTF-8"?>\n<sitemapindex xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">${items}</sitemapindex>`; }
     if (name === 'sitemap-pages.xml') return this.sitemapXml(pages);
+    if (name === 'sitemap-news.xml') return this.sitemapXml(news.slice(0, 40_000)); // newest 40,000 (the protocol limit is 50,000 per file)
     const m = name.match(/^sitemap-news-(\d+)\.xml$/); if (m) { const i = +m[1] - 1; return i >= 0 && news.slice(i * CH, (i + 1) * CH).length ? this.sitemapXml(news.slice(i * CH, (i + 1) * CH)) : null; }
     return null;
   }

@@ -228,6 +228,8 @@ test('SEO: no cover -> default OG image; disputed and thin articles are noindex 
     for (const p of ['/', '/new', '/map', '/sites', '/relays', '/status/verified', '/status/in-review', '/status/unverified', '/status/disputed']) assert.ok(xml.includes(`<loc>${SITE_URL}${p}</loc>`) || (p === '/' && xml.includes(`<loc>${SITE_URL}/</loc>`)), p);
     assert.ok(!/<(priority|changefreq)>/.test(xml));
     assert.equal((await fetch(`${A}/sitemap-pages.xml`)).status, 200);
+    const news = await (await fetch(`${A}/sitemap-news.xml`)).text();
+    assert.ok(news.includes(`<loc>${SITE_URL}/r/${good}</loc>`) && !news.includes('<loc>' + SITE_URL + '/new</loc>') && !news.includes(thin) && !news.includes(disputed), 'article sitemap holds only indexable articles');
     assert.equal((await fetch(`${A}/sitemap-news-9.xml`)).status, 404);
   } finally { await a.close(); }
 });
